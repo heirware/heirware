@@ -1,0 +1,14 @@
+:root {
+  /* Heirware brand tokens. See brand/README.md. */
+  --hw-pine: #12302A;         /* primary ink, dark backgrounds */
+  --hw-night: #0D1F1B;        /* deepest background, terminals */
+  --hw-amber: #C07A12;        /* accent: the three guardians that release */
+  --hw-amber-light: #E6B566;  /* accent text on pine/night */
+  --hw-cream: #F4F1E8;        /* light ink on dark */
+  --hw-mist: #F1F3EF;          /* light page background */
+  --hw-slate: #3B4A46;        /* body text on light */
+
+  --hw-font-display: "Space Grotesk", system-ui, sans-serif;
+  --hw-font-body: Inter, system-ui, sans-serif;
+  --hw-font-mono: "JetBrains Mono", ui-monospace, monospace;
+}

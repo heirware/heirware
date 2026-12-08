@@ -1,4 +1,9 @@
-# Heirware
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/heirware-logo-on-dark.svg">
+    <img src="brand/logo/heirware-logo.svg" alt="Heirware" width="320">
+  </picture>
+</h1>
 
 **Software and data that outlive the company that made them.**
 
@@ -77,9 +82,10 @@ heirware verify --from s3://my-escrow --will-id my-app
 | packages/action, sdk-js, viewer, checker | GitHub Action, app SDK, data viewer, browser extension + MCP server | planned |
 | services/registry, services/node | Public registry + triggers, escrow node | planned |
 | sdks/python, flutter, rust | App SDKs | planned |
+| [brand/](brand) | Logo, icons, colours and usage guide | v1 |
 
 Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md) · Security: [SECURITY.md](SECURITY.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Licence
 
-Code: [Apache-2.0](LICENSE). Specification: [CC BY 4.0](spec/LICENSE).
+Code: [Apache-2.0](LICENSE). Specification: [CC BY 4.0](spec/LICENSE). The Heirware name and logo aren't covered by either licence; see [brand/README.md](brand/README.md).
