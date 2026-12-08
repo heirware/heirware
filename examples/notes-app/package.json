@@ -1,0 +1,6 @@
+{
+  "name": "heirware-example-notes-app",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js" }
+}

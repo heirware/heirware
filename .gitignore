@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Heirware secret keys: never commit these
+.heirware/
+*.heirware-key.json
+
+# Local bundles and drill output
+*.tar.gz
+*.tar.gz.age
+.env
+.env.*
+!.env.example
+!examples/notes-app/.env

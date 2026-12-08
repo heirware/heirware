@@ -1,0 +1,23 @@
+# Roadmap
+
+## Phase 0 — prototype (December 2026) ✅ in progress
+
+- Spec v0.1: will, bundle format, recovery mode, user packages, threat model
+- `@heirware/core`: will schema + Ed25519 signing, post-quantum age envelopes, Shamir k-of-n, user packages with 24 recovery words
+- `heirware` CLI: keygen, init, sign, validate, bundle, seal, verify, list, release, recover, restore, user keygen/export/open, drill
+- Escrow on local folders and S3-protocol stores (Cloudflare R2, Backblaze B2); write-once
+- Fire drill in CI: hack → recover, death → release, user opens their data
+
+## Phase 1 — hardening (January–May 2027)
+
+- GitHub Action: bundle → restore-test → Sigstore attestation → seal → upload
+- SDKs (JS, Python) for scheduled per-user exports
+- Web data viewer (decrypts in the browser with 24 words)
+- First real pilots on staging copies
+
+## 2027–28
+
+- **Q1:** spec v0.5 co-designed in public with builders and user representatives; registry + escrow node; triggers (heartbeat, domain, Companies House); guardian voting; planned-shutdown path; maker snapshots for recovery mode
+- **Q2:** Flutter SDK (recovery words, server switch after a signed successor pointer); local-first/desktop apps; browser extension + MCP server ("does this app have a will?"); live fire drill at MozFest
+- **Q3:** 20+ pilots; successor-host import flow; app-store and CAC triggers; independent security review; Rust crate
+- **Q4:** spec v1.0 + test vectors; policy brief (EU, UK, Nigeria); partner escrow nodes; Heirware publishes its own will; hand the standard to a neutral steward

@@ -1,0 +1,26 @@
+{
+  "name": "heirware",
+  "version": "0.1.0",
+  "description": "Heirware CLI: write a will for your app, escrow it, and bring it back after a hack or a shutdown.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "heirware": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "drill": "node dist/index.js drill"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@aws-sdk/lib-storage": "^3.1186.0",
+    "@heirware/core": "workspace:*",
+    "commander": "^15.1.0",
+    "tar": "^8.1.5"
+  }
+}

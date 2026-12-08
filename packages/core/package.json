@@ -1,0 +1,36 @@
+{
+  "name": "@heirware/core",
+  "version": "0.1.0",
+  "description": "Heirware core: wills, manifests, signing, age envelopes and Shamir key splitting.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "schema": "tsc -p tsconfig.json && node scripts-write-schema.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
+    "@scure/base": "^2.4.0",
+    "@scure/bip39": "^2.4.0",
+    "age-encryption": "^0.3.1",
+    "ajv": "^8.17.0",
+    "ajv-formats": "^3.0.1",
+    "canonicalize": "^5.1.0",
+    "shamir-secret-sharing": "^0.0.4"
+  }
+}
