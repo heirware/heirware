@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command, Option } from "commander";
 import { drill } from "./commands/drill.js";
-import { bundleCmd, listCmd, recoverCmd, releaseCmd, sealCmd, verifyCmd } from "./commands/escrow.js";
+import { bundleCmd, listCmd, mirrorCmd, recoverCmd, releaseCmd, sealCmd, verifyCmd } from "./commands/escrow.js";
 import { keygen } from "./commands/keys.js";
 import { restoreCmd } from "./commands/restore.js";
 import { userExport, userKeygen, userOpen } from "./commands/user.js";
@@ -14,6 +14,9 @@ const program = new Command()
   .version("0.1.0");
 
 const collect = (v: string, prev: string[] = []) => [...prev, v];
+const ENV = ["--env <file>", "env file with this store's S3 settings (e.g. ~/.config/heirware/r2.env)"] as const;
+const WILL = ["--will <file|url>", "the maker's published will: only bundles signed by its key are trusted"] as const;
+const UNSIGNED = ["--allow-unsigned", "also open unsigned (pre-0.2 test) bundles"] as const;
 
 program
   .command("keygen")
@@ -81,6 +84,8 @@ program
   .option("--will <file>", "will file", "heirware.json")
   .requiredOption("--bundle <file>", "bundle .tar.gz")
   .requiredOption("--to <uri>", "escrow: s3://bucket/prefix (R2/B2) or file://path")
+  .requiredOption("--signing-key <file>", "maker signing key file (signs the seal record)")
+  .option(...ENV)
   .action(async (o) => void (await sealCmd(o)));
 
 program
@@ -88,26 +93,47 @@ program
   .description("check an escrowed bundle is intact (no keys needed)")
   .requiredOption("--from <uri>", "escrow location")
   .requiredOption("--will-id <id>", "will id")
-  .option("--bundle <id>", "bundle id (default: latest)")
+  .option("--bundle <id>", "bundle id (default: latest signed by the maker)")
+  .option(...WILL)
+  .option(...UNSIGNED)
+  .option(...ENV)
   .action(async (o) => {
     if (!(await verifyCmd(o))) process.exitCode = 1;
   });
 
 program
   .command("list")
-  .description("list escrowed bundles for a will")
+  .description("list escrowed bundles for a will, with who signed each one")
   .requiredOption("--from <uri>", "escrow location")
   .requiredOption("--will-id <id>", "will id")
+  .option(...WILL)
+  .option(...ENV)
   .action((o) => listCmd(o));
+
+program
+  .command("mirror")
+  .description("copy escrow to a second provider (e.g. R2 → B2) and check every copy")
+  .requiredOption("--from <uri>", "source escrow")
+  .requiredOption("--to <uri>", "target escrow")
+  .option("--from-env <file>", "env file with the source's S3 settings")
+  .option("--to-env <file>", "env file with the target's S3 settings")
+  .option("--will-id <id>", "only this will (default: everything under the source)")
+  .option("--dry-run", "show what would be copied")
+  .action(async (o) => {
+    if (!(await mirrorCmd(o))) process.exitCode = 1;
+  });
 
 program
   .command("release")
   .description("company died: open the bundle with a quorum of guardian keys")
   .requiredOption("--from <uri>", "escrow location")
   .requiredOption("--will-id <id>", "will id")
-  .option("--bundle <id>", "bundle id (default: latest)")
+  .option("--bundle <id>", "bundle id (default: latest signed by the maker)")
   .requiredOption("--guardian-key <file>", "a guardian's key file (repeat for each guardian)", collect)
   .requiredOption("--out <dir>", "where to extract")
+  .option(...WILL)
+  .option(...UNSIGNED)
+  .option(...ENV)
   .action((o) => releaseCmd(o));
 
 program
@@ -115,9 +141,12 @@ program
   .description("company hacked: open the bundle with the maker's offline recovery key")
   .requiredOption("--from <uri>", "escrow location")
   .requiredOption("--will-id <id>", "will id")
-  .option("--bundle <id>", "bundle id from BEFORE the breach (default: latest)")
+  .option("--bundle <id>", "bundle id from BEFORE the breach (default: latest signed by the maker)")
   .requiredOption("--recovery-key <file>", "maker recovery key file")
   .requiredOption("--out <dir>", "where to extract")
+  .option(...WILL)
+  .option(...UNSIGNED)
+  .option(...ENV)
   .action((o) => recoverCmd(o));
 
 program
@@ -138,6 +167,7 @@ user
   .requiredOption("--will-id <id>", "will id")
   .requiredOption("--recipient <age1…>", "the user's public key")
   .requiredOption("--data <file>", "JSON file with the user's data")
+  .option(...ENV)
   .action(async (o) => void (await userExport(o)));
 user
   .command("open")
@@ -146,6 +176,7 @@ user
   .requiredOption("--will-id <id>", "will id")
   .requiredOption("--words <words>", "your 24 recovery words, in quotes")
   .option("--out <file>", "save to a file instead of printing")
+  .option(...ENV)
   .action(async (o) => void (await userOpen(o)));
 
 program

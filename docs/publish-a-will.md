@@ -23,15 +23,27 @@ They keep their key file secret and send you only their `*.guardian-card.json`.
 ## 2. Escrow storage (Cloudflare R2 + Backblaze B2)
 
 1. Create an R2 bucket with **EU jurisdiction**, and add a **bucket lock** rule (e.g. retain 400 days).
-2. Create an R2 API token with **Object Read & Write** on that bucket only. For CI, prefer a token that can't delete.
-3. Create a Backblaze B2 bucket in the EU region with **Object Lock** as a mirror (sync from R2 for now; built-in replication comes with the escrow node).
-4. Set:
+2. Create an R2 API token with **Object Read & Write** on that bucket only. (The CLI needs read access to check that nothing is overwritten.) R2 tokens can't be made write-only, so it's the bucket lock, not the token, that stops anyone, including an attacker with this token, from deleting or overwriting escrow.
+3. Create a Backblaze B2 bucket in the EU region with **Object Lock** as a mirror at a different company; `heirware mirror` copies R2 to it (built-in replication comes with the escrow node). An attacker who takes over your Cloudflare account could remove the R2 lock rule, but not B2's.
+4. Put each store's settings in its own private file (`chmod 600`), outside the repo, and pass it with `--env`:
 
 ```sh
-export HEIRWARE_S3_ENDPOINT=https://<account-id>.eu.r2.cloudflarestorage.com
-export AWS_ACCESS_KEY_ID=…
-export AWS_SECRET_ACCESS_KEY=…
+# ~/.config/heirware/r2.env
+HEIRWARE_S3_ENDPOINT=https://<account-id>.eu.r2.cloudflarestorage.com
+HEIRWARE_S3_REGION=auto
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
+
+# ~/.config/heirware/b2.env
+HEIRWARE_S3_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+HEIRWARE_S3_REGION=eu-central-003
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
 ```
+
+Without `--env`, the CLI reads the same variables from the environment.
+
+> **Tip:** on the Cloudflare dashboard, the bucket "location hint" (e.g. Western Europe) is not a jurisdiction. If the dashboard doesn't offer **Specify jurisdiction**, create the bucket with `npx wrangler r2 bucket create <name> --jurisdiction eu`. An EU-jurisdiction bucket is only reachable through the `.eu.` endpoint.
 
 ## 3. Write, sign and publish the will
 
@@ -60,22 +72,28 @@ Serve the signed file at `https://<your-domain>/.well-known/heirware.json`.
 ```sh
 git status   # commit first: clean commits make reproducible bundles
 heirware bundle --src . --image my-app-api:1.4.0 --docs ./codearchy-docs --out bundle.tar.gz
-heirware seal --bundle bundle.tar.gz --to s3://my-heirware-escrow
-heirware verify --from s3://my-heirware-escrow --will-id my-app
+heirware seal --bundle bundle.tar.gz --to s3://my-heirware-escrow/my-app-prefix \
+  --signing-key ~/.heirware/keys/my-app/maker.signing.heirware-key.json --env ~/.config/heirware/r2.env
+heirware verify --from s3://my-heirware-escrow/my-app-prefix --will-id my-app --will heirware.json --env ~/.config/heirware/r2.env
+heirware mirror --from s3://my-heirware-escrow/my-app-prefix --from-env ~/.config/heirware/r2.env \
+  --to s3://my-heirware-mirror/my-app-prefix --to-env ~/.config/heirware/b2.env --will-id my-app
 ```
 
-`.env` files, keys and certificates are never bundled. Add other private files to `.heirwareignore`.
+- `.env` files, keys and certificates are never bundled. Add other private files to `.heirwareignore`.
+- **Every seal is signed with your signing key.** Keep that key off the app's servers (seal from a protected CI secret or your own machine): anyone holding it can sign bundles in your name.
+- `--will heirware.json` (or the URL of your published will) pins the key that `verify`, `release` and `recover` trust. Bundles signed by any other key are skipped and reported as possible fakes.
+- `mirror` copies anything missing to the second provider, reads every copy back to check it, and never overwrites. Run it after each seal (or on a schedule). `verify` exits with an error if anyone added files on top of escrow, so it also works as a monitor.
 
 ## 5. Practise both lifelines (on staging)
 
 ```sh
 # Hacked: you alone, with the offline key
-heirware recover --from s3://my-heirware-escrow --will-id my-app \
+heirware recover --from s3://my-heirware-escrow --will-id my-app --will heirware.json \
   --recovery-key /path/offline/maker.maker-recovery.heirware-key.json --out ./restored
 heirware restore ./restored --run --after-hack
 
 # Dead: any 3 guardians
-heirware release --from s3://my-heirware-escrow --will-id my-app \
+heirware release --from s3://my-heirware-escrow --will-id my-app --will https://my-app.example/.well-known/heirware.json \
   --guardian-key g1.guardian.heirware-key.json --guardian-key g3.guardian.heirware-key.json \
   --guardian-key g5.guardian.heirware-key.json --out ./released
 ```

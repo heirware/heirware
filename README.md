@@ -29,9 +29,12 @@ The fire drill writes and signs a will, creates five guardians, seals an example
 
 ```
 4. HACK: an attacker wipes the server and its backups
+  the attacker also planted a NEWER, backdoored bundle in escrow, locked to the real guardians and recovery key
+! Skipped 20261209T150018Z-4b5cf244: signed by another key (ed25519:h7svPLXh…), NOT the maker: possible fake
 ✔ Bundle opened with the maker's offline recovery key
 ✔ All 6 files match the manifest
-   → The maker has the app back, without anyone else's help.
+✔ The fake bundle was ignored: it isn't signed by the maker's key
+   → The maker has the real app back, without anyone else's help.
 
 5. DEATH: the company is gone
 ✔ Two guardians alone were refused (Need 3 guardian shares, got 2)
@@ -67,8 +70,9 @@ heirware keygen maker-recovery --id maker --words          # keep OFFLINE
 heirware init --id my-app … --guardian-card … --escrow s3://my-escrow/my-app
 heirware sign --key .heirware/keys/maker.signing.heirware-key.json
 heirware bundle --src . --image my-app:latest --out bundle.tar.gz
-heirware seal --bundle bundle.tar.gz --to s3://my-escrow
-heirware verify --from s3://my-escrow --will-id my-app
+heirware seal --bundle bundle.tar.gz --to s3://my-escrow --signing-key .heirware/keys/maker.signing.heirware-key.json
+heirware verify --from s3://my-escrow --will-id my-app --will heirware.json
+heirware mirror --from s3://my-escrow --from-env r2.env --to s3://my-mirror --to-env b2.env
 ```
 
 ## Repository

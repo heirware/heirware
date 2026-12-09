@@ -21,7 +21,7 @@ describe("fire drill", () => {
     const log = console.log;
     console.log = () => {};
     try {
-      await expect(drill({ scenario: "both" })).resolves.toBeUndefined();
+      await expect(drill({ scenario: "both" })).resolves.toBeUndefined(); // includes the fake-bundle attack
     } finally {
       console.log = log;
       setQuiet(false);

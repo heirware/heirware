@@ -3,7 +3,8 @@
  *
  *   1. A maker writes and signs a will; five guardians hold key shares.
  *   2. The app's code is bundled and sealed into escrow; users' data is exported.
- *   3. HACK: the server is wiped → the maker recovers the app with the offline key.
+ *   3. HACK: the server is wiped and a fake, backdoored bundle is planted in
+ *      escrow → the maker ignores the fake and recovers the real app.
  *   4. DEATH: the company is gone → 2 guardians are refused, 3 guardians release
  *      the app, and a user gets their own data back with 24 words.
  */
@@ -11,8 +12,9 @@ import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generateEncryptionKeyPair, identityToWords } from "@heirware/core";
-import { readJson } from "../util/fsx.js";
+import { generateEncryptionKeyPair, identityToWords, newBundleId, signWill, type Will } from "@heirware/core";
+import { exists, readJson, writeJson } from "../util/fsx.js";
+import { loadKey } from "../util/keyfile.js";
 import { bold, green, info, ok, red, say, setDisplayRoot, setQuiet, step } from "../util/log.js";
 import { bundleCmd, recoverCmd, releaseCmd, sealCmd, verifyCmd } from "./escrow.js";
 import { keygen } from "./keys.js";
@@ -89,7 +91,8 @@ export async function drill(opts: { scenario: "hack" | "death" | "both"; src?: s
     const manifest = await bundleCmd({ will: willPath, src: app, out: bundleFile });
     if (manifest.files.some((f) => /(^|\/)\.env$/.test(f.path))) throw new Error("SECURITY FAILURE: a .env secret was bundled");
     ok("Secrets stayed out: the app's .env file was NOT bundled");
-    await sealCmd({ will: willPath, bundle: bundleFile, to: escrow });
+    const signingKey = join(keys, "maker.signing.heirware-key.json");
+    await sealCmd({ will: willPath, bundle: bundleFile, to: escrow, signingKey });
     await rm(bundleFile);
     if (!(await verifyCmd({ from: escrow, willId }))) throw new Error("Escrow verification failed");
 
@@ -97,9 +100,13 @@ export async function drill(opts: { scenario: "hack" | "death" | "both"; src?: s
       step(red("4. HACK: an attacker wipes the server and its backups"));
       await rm(app, { recursive: true, force: true });
       info("live app deleted. Escrow lives elsewhere and is write-once, so the attacker could not delete it");
+      await plantFakeBundle({ ws, src, willPath, escrow });
+      info("the attacker also planted a NEWER, backdoored bundle in escrow, locked to the real guardians and recovery key");
       const out = join(ws, "recovered-after-hack");
-      await recoverCmd({ from: escrow, willId, recoveryKey: join(keys, "maker.maker-recovery.heirware-key.json"), out });
-      console.log(green("   → The maker has the app back, without anyone else's help."));
+      await recoverCmd({ from: escrow, willId, will: willPath, recoveryKey: join(keys, "maker.maker-recovery.heirware-key.json"), out });
+      if (await exists(join(out, "source", "backdoor.js"))) throw new Error("SECURITY FAILURE: the fake bundle was restored");
+      ok("The fake bundle was ignored: it isn't signed by the maker's key");
+      console.log(green("   → The maker has the real app back, without anyone else's help."));
       await cp(join(out, "source"), app, { recursive: true });
     }
 
@@ -109,7 +116,7 @@ export async function drill(opts: { scenario: "hack" | "death" | "both"; src?: s
       info("no maker, no servers. Guardians are asked to vote");
       const g = (id: string) => join(keys, `${id}.guardian.heirware-key.json`);
       try {
-        await releaseCmd({ from: escrow, willId, guardianKey: [g("user-rep-lagos"), g("city-library")], out: join(ws, "attempt-2") });
+        await releaseCmd({ from: escrow, willId, will: willPath, guardianKey: [g("user-rep-lagos"), g("city-library")], out: join(ws, "attempt-2") });
         throw new Error("SECURITY FAILURE: 2 guardians were able to release");
       } catch (e) {
         if ((e as Error).message.startsWith("SECURITY FAILURE")) throw e;
@@ -119,6 +126,7 @@ export async function drill(opts: { scenario: "hack" | "death" | "both"; src?: s
       await releaseCmd({
         from: escrow,
         willId,
+        will: willPath,
         guardianKey: [g("user-rep-lagos"), g("digital-rights-ngo"), g("user-rep-edinburgh")],
         out,
       });
@@ -137,5 +145,37 @@ export async function drill(opts: { scenario: "hack" | "death" | "both"; src?: s
     setDisplayRoot(null);
     if (opts.keep) say(`Kept workspace: ${ws}`);
     else await rm(ws, { recursive: true, force: true });
+  }
+}
+
+/**
+ * What an attacker with the maker's escrow upload key could do: build a
+ * backdoored copy of the app and seal it to the REAL guardians and recovery
+ * key (both public), under a newer bundle id. Only the maker's signature on
+ * the seal tells it apart.
+ */
+async function plantFakeBundle(o: { ws: string; src: string; willPath: string; escrow: string }) {
+  setQuiet(true);
+  try {
+    const attackerKeys = join(o.ws, "attacker-keys");
+    await keygen("signing", { id: "attacker", out: attackerKeys });
+    const attackerKeyFile = join(attackerKeys, "attacker.signing.heirware-key.json");
+    const attacker = await loadKey(attackerKeyFile, "signing");
+    const real = await readJson<Will>(o.willPath);
+    const { signature: _s, ...unsigned } = real;
+    const fakeWill = signWill({ ...unsigned, maker: { ...real.maker, signing_key: attacker.public_key } }, attacker.secret_key);
+    const fakeWillPath = join(o.ws, "attacker-will.json");
+    await writeJson(fakeWillPath, fakeWill);
+    const evilSrc = join(o.ws, "attacker-src");
+    await cp(o.src, evilSrc, { recursive: true });
+    await writeFile(join(evilSrc, "backdoor.js"), "// sends every user's notes to the attacker\n");
+    const evilBundle = join(o.ws, "attacker-bundle.tar.gz");
+    await bundleCmd({ will: fakeWillPath, src: evilSrc, out: evilBundle });
+    await sealCmd({
+      will: fakeWillPath, bundle: evilBundle, to: o.escrow, signingKey: attackerKeyFile,
+      bundleId: newBundleId(new Date(Date.now() + 60_000)),
+    });
+  } finally {
+    setQuiet(false);
   }
 }

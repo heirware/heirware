@@ -4,9 +4,11 @@
 
 - Spec v0.1: will, bundle format, recovery mode, user packages, threat model
 - `@heirware/core`: will schema + Ed25519 signing, post-quantum age envelopes, Shamir k-of-n, user packages with 24 recovery words
-- `heirware` CLI: keygen, init, sign, validate, bundle, seal, verify, list, release, recover, restore, user keygen/export/open, drill
-- Escrow on local folders and S3-protocol stores (Cloudflare R2, Backblaze B2); write-once
-- Fire drill in CI: hack → recover, death → release, user opens their data
+- `heirware` CLI: keygen, init, sign, validate, bundle, seal, verify, list, mirror, release, recover, restore, user keygen/export/open, drill
+- Escrow on local folders and S3-protocol stores (Cloudflare R2, Backblaze B2); write-once; tested for real on R2 (EU jurisdiction) and B2 (EU)
+- Seal records signed by the maker, so fake bundles planted by someone with an upload key are skipped; originals read on versioned buckets, with tampering alerts
+- `heirware mirror`: copy escrow to a second provider and check every copy
+- Fire drill in CI: hack (with a planted fake bundle) → recover, death → release, user opens their data
 
 ## Phase 1 — hardening (January–May 2027)
 

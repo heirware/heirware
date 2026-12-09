@@ -38,18 +38,18 @@ export async function fileSize(path: string): Promise<number> {
 }
 
 /**
- * Download a sealed bundle, check its hashes against seal.json, decrypt it
- * with the given identity, and extract it into `outDir`.
+ * Download a sealed bundle, check its hashes against its (already verified)
+ * seal record, decrypt it with the given identity, and extract it into `outDir`.
  */
 export async function openBundle(opts: {
   store: EscrowStore;
-  willId: string;
-  bundleId: string;
+  seal: SealRecord;
   identity: string;
   outDir: string;
 }): Promise<SealRecord> {
-  const { store, willId, bundleId } = opts;
-  const seal = JSON.parse(new TextDecoder().decode(await store.getBytes(layout.seal(willId, bundleId)))) as SealRecord;
+  const { store, seal } = opts;
+  const willId = seal.will_id;
+  const bundleId = seal.bundle_id;
   const work = await mkdtemp(join(tmpdir(), "heirware-open-"));
   try {
     const cipher = join(work, "bundle.tar.gz.age");

@@ -12,19 +12,19 @@ export async function userKeygen() {
   console.log(`${bold("Your public key (give this to the app):")}\n${k.recipient}\n`);
 }
 
-export async function userExport(opts: { to: string; willId: string; recipient: string; data: string }): Promise<string> {
+export async function userExport(opts: { to: string; willId: string; recipient: string; data: string; env?: string }): Promise<string> {
   const data = JSON.parse(await readFile(opts.data, "utf8"));
   const exported_at = new Date().toISOString();
   const pkg: UserPackage = { heirware_user_package: "0.1", will_id: opts.willId, exported_at, data };
   const handle = userHandle(opts.recipient);
   const stamp = exported_at.replace(/[-:.]/g, "");
-  await openStore(opts.to).putBytes(layout.user(opts.willId, handle, stamp), await sealUserPackage(pkg, opts.recipient));
+  await openStore(opts.to, { env: opts.env }).putBytes(layout.user(opts.willId, handle, stamp), await sealUserPackage(pkg, opts.recipient));
   ok(`Exported user package ${handle.slice(0, 12)}… (${stamp})`);
   return handle;
 }
 
-export async function userOpen(opts: { from: string; willId: string; words: string; out?: string }): Promise<UserPackage> {
-  const store = openStore(opts.from);
+export async function userOpen(opts: { from: string; willId: string; words: string; out?: string; env?: string }): Promise<UserPackage> {
+  const store = openStore(opts.from, { env: opts.env });
   const handle = userHandle(await recipientOf(wordsToIdentity(opts.words)));
   const stamps = await store.listDirs(layout.userDir(opts.willId, handle));
   const latest = stamps.at(-1);
