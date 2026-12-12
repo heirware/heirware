@@ -20,13 +20,11 @@
     [...group.children].forEach((child, i) => child.style.setProperty("--i", i)));
   once(document.querySelectorAll("[data-reveal]"), (el) => el.classList.add("in"), 0.15);
 
-  // the results count up
-  const counters = document.querySelectorAll("[data-count]");
-  counters.forEach((el) => {
+  // the results count up. The real numbers stay in the page until the count starts, which happens
+  // as the cards begin to fade in (same threshold), so a late or missing trigger never shows "0".
+  once(document.querySelectorAll("[data-count]"), (el) => {
     el.dataset.final = el.textContent;
     el.textContent = el.dataset.fmt.replace("{n}", "0");
-  });
-  once(counters, (el) => {
     const end = Number(el.dataset.count), start = performance.now(), duration = 900;
     const tick = (now) => {
       const p = Math.min(1, (now - start) / duration);
@@ -36,7 +34,7 @@
     };
     requestAnimationFrame(tick);
     setTimeout(() => (el.textContent = el.dataset.final), duration + 300); // never stuck at 0 if frames are throttled
-  }, 0.6);
+  }, 0.15);
 
   // terminals print line by line
   const terms = document.querySelectorAll("pre[data-type]");
