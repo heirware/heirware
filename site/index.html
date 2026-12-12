@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heirware: software that outlives the company that made it</title>
+<meta name="description" content="Heirware is an open standard and toolkit that lets an app leave a will. If the company dies, guardians release the code and every user gets their own data back. If it is hacked, the maker gets it back alone.">
+<link rel="canonical" href="https://heirware.org/">
+<meta name="theme-color" content="#12302A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://heirware.org/">
+<meta property="og:title" content="Heirware: software that outlives the company that made it">
+<meta property="og:description" content="An open standard and toolkit that lets an app leave a will: code released by guardians, data returned to each user, recovery after a hack.">
+<meta property="og:image" content="https://heirware.org/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/assets/fonts/SpaceGrotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  --pine: #12302A; --night: #0D1F1B; --amber: #C07A12; --amber-light: #E6B566;
+  --cream: #F4F1E8; --mist: #F1F3EF; --slate: #3B4A46; --line: #D9DED8; --ok: #8FD1AE;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --wrap: 1080px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--mist); color: var(--slate); font: 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--display); color: var(--pine); line-height: 1.15; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); font-weight: 600; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--pine); text-underline-offset: 3px; }
+a:focus-visible, .btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: 0.9em; background: #E3E8E2; padding: 0.1em 0.35em; border-radius: 4px; color: var(--pine); }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+/* grid children may shrink below their content (wide terminals scroll instead of widening the page) */
+.hero .wrap > *, .problem > *, .run > *, .cols > *, .lifelines > *, .results > *, .steps > *, .involve > * { min-width: 0; }
+.term { max-width: 100%; }
+@media (max-width: 860px) { .ring { max-width: 220px; } }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 16px; background: var(--cream); padding: 8px 12px; z-index: 10; }
+
+/* header */
+header.site { background: var(--night); }
+header.site .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--cream); font-family: var(--display); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.01em; }
+.brand img { width: 34px; height: 34px; }
+nav.top { display: flex; gap: 22px; font-size: 0.95rem; }
+nav.top a { color: #C9D2CC; text-decoration: none; }
+nav.top a:hover { color: var(--cream); }
+@media (max-width: 720px) { nav.top a:not(.gh) { display: none; } }
+
+/* hero */
+.hero { background: linear-gradient(180deg, var(--night) 0%, var(--pine) 100%); color: var(--cream); padding: 64px 0 88px; overflow: hidden; }
+.hero .wrap { display: grid; grid-template-columns: 1.5fr 0.6fr; gap: 48px; align-items: center; }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .ring { max-width: 300px; margin: 0 auto; } }
+.eyebrow { font-family: var(--display); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; color: var(--amber-light); margin-bottom: 18px; }
+.hero h1 { color: var(--cream); font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 600; letter-spacing: -0.025em; }
+.hero h1 em { font-style: normal; color: var(--amber-light); }
+.hero .lede { margin-top: 22px; font-size: 1.15rem; color: #D5DDD7; max-width: 36em; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn { display: inline-block; font-family: var(--display); font-weight: 600; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-size: 1rem; }
+.btn.primary { background: var(--amber); color: #fff; }
+.btn.primary:hover { background: #A96A0E; }
+.btn.ghost { border: 1.5px solid #4E6A61; color: var(--cream); }
+.btn.ghost:hover { border-color: var(--amber-light); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 30px; font-size: 0.88rem; color: #AFC0B7; }
+.facts span::before { content: "•"; color: var(--amber); margin-right: 8px; }
+.ring svg { width: 100%; height: auto; display: block; }
+.ring figcaption { text-align: center; color: #AFC0B7; font-size: 0.9rem; margin-top: 10px; }
+
+/* sections */
+section { padding: 80px 0; }
+section + section { border-top: 1px solid var(--line); }
+.intro { max-width: 46em; margin-top: 16px; font-size: 1.08rem; }
+.kicker { font-family: var(--display); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; }
+
+.problem { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+@media (max-width: 860px) { .problem { grid-template-columns: 1fr; gap: 24px; } }
+.problem blockquote { margin: 0; padding: 22px 24px; background: #fff; border-left: 4px solid var(--amber); border-radius: 0 10px 10px 0; color: var(--slate); }
+.problem blockquote p + p { margin-top: 12px; }
+.problem blockquote strong { color: var(--pine); }
+
+.lifelines { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+@media (max-width: 860px) { .lifelines { grid-template-columns: 1fr; } }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 30px; }
+.card .tag { display: inline-block; font-family: var(--display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px; }
+.card.death .tag { background: #F6EBD8; color: #8A560A; }
+.card.hack .tag { background: #E2ECE7; color: var(--pine); }
+.card h3 { font-size: 1.45rem; margin-bottom: 12px; }
+.card ul { margin: 16px 0 0; padding: 0; list-style: none; }
+.card li { padding-left: 26px; position: relative; margin-top: 10px; }
+.card li::before { content: ""; position: absolute; left: 4px; top: 0.62em; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+.card.hack li::before { background: var(--pine); }
+
+.steps { counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 40px; padding: 0; list-style: none; }
+@media (max-width: 960px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+.steps li { counter-increment: step; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); color: var(--cream); font-family: var(--display); font-weight: 600; margin-bottom: 14px; }
+.steps h3 { margin-bottom: 8px; }
+.steps p { font-size: 0.97rem; }
+
+/* proof */
+.proof { background: var(--pine); color: #D5DDD7; border-top: 0 !important; }
+.proof h2, .proof h3 { color: var(--cream); }
+.proof .kicker { color: var(--amber-light); }
+.proof .intro { color: #D5DDD7; }
+.results { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 36px; }
+@media (max-width: 960px) { .results { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .results { grid-template-columns: 1fr; } }
+.result { border: 1px solid #2D4B43; border-radius: 12px; padding: 20px; background: rgba(13, 31, 27, 0.45); }
+.result .big { font-family: var(--display); font-weight: 600; font-size: 1.9rem; color: var(--amber-light); line-height: 1.1; }
+.result h3 { font-size: 1rem; margin: 8px 0 6px; }
+.result p { font-size: 0.93rem; }
+.term { margin-top: 32px; background: var(--night); border: 1px solid #23413A; border-radius: 12px; overflow: hidden; }
+.term .bar { display: flex; gap: 7px; padding: 12px 14px; border-bottom: 1px solid #23413A; }
+.term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #2D4B43; }
+.term pre { margin: 0; padding: 18px 20px; overflow-x: auto; font: 0.86rem/1.65 var(--mono); color: var(--cream); }
+.term .h { color: var(--cream); font-weight: 700; }
+.term .ok { color: var(--ok); }
+.term .warn { color: var(--amber-light); }
+.term .dim { color: #8FA39A; }
+.note { margin-top: 18px; font-size: 0.9rem; color: #AFC0B7; }
+
+/* run */
+.run { display: grid; grid-template-columns: 0.75fr 1.25fr; gap: 40px; align-items: start; }
+@media (max-width: 860px) { .run { grid-template-columns: 1fr; } }
+.run .term pre { font-size: 0.84rem; }
+.run ul { margin: 18px 0 0; padding-left: 20px; }
+.run li { margin-top: 6px; }
+
+/* status */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+.check { list-style: none; padding: 0; margin: 14px 0 0; }
+.check li { padding-left: 28px; position: relative; margin-top: 9px; }
+.check li::before { content: "✓"; position: absolute; left: 0; color: #2F7A55; font-weight: 700; }
+.next li::before { content: "→"; color: var(--amber); }
+.honest { margin-top: 36px; padding: 20px 24px; border-radius: 12px; background: #F6EBD8; color: #5A3B08; }
+.honest strong { color: #3F2905; }
+
+.involve { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 36px; }
+@media (max-width: 860px) { .involve { grid-template-columns: 1fr; } }
+.involve .card h3 { font-size: 1.2rem; margin-bottom: 8px; }
+
+footer { background: var(--night); color: #AFC0B7; padding: 40px 0; font-size: 0.92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
+footer a { color: var(--cream); }
+
+/* ---------- motion (all of it off for prefers-reduced-motion) ---------- */
+.ring { position: relative; }
+.ring::before { content: ""; position: absolute; inset: 8% 8% 18%; border-radius: 50%; background: radial-gradient(circle, rgba(192,122,18,0.28), rgba(192,122,18,0) 65%); filter: blur(8px); z-index: 0; }
+.ring svg { position: relative; z-index: 1; }
+.ring .tri { fill: none; stroke: #C07A12; stroke-width: 1.2; stroke-linejoin: round; stroke-opacity: 0.6; stroke-dasharray: 110; stroke-dashoffset: 0; }
+.ring .lit { fill: #C07A12; stroke: #C07A12; stroke-width: 1.4; }
+.ring .off { fill: none; stroke: #F4F1E8; stroke-width: 1.6; }
+.ring .key { fill: #F4F1E8; }
+.hero { position: relative; }
+.hero::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(244,241,232,0.07) 1px, transparent 1.2px); background-size: 26px 26px; mask-image: linear-gradient(180deg, #000, transparent 85%); pointer-events: none; }
+.hero .wrap { position: relative; }
+.card, .steps li, .result { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring .lit { animation: guardian 7s ease-in-out infinite both; }
+  .ring .l2 { animation-delay: 0.6s; }
+  .ring .l3 { animation-delay: 1.2s; }
+  .ring .tri { animation: draw 7s ease-in-out infinite both; }
+  .ring .key { animation: unlock 7s ease-in-out infinite both; }
+  .ring .off { animation: idle 3.5s ease-in-out infinite; }
+  .ring::before { animation: breathe 7s ease-in-out infinite; }
+  .hero::before { animation: drift 60s linear infinite; }
+  .hero .eyebrow, .hero h1, .hero .lede, .hero .ctas, .hero .facts { animation: rise 0.8s cubic-bezier(.2,.7,.2,1) both; }
+  .hero h1 { animation-delay: 0.08s; }
+  .hero .lede { animation-delay: 0.18s; }
+  .hero .ctas { animation-delay: 0.28s; }
+  .hero .facts { animation-delay: 0.38s; }
+  .hero h1 em { background: linear-gradient(90deg, #E6B566 0%, #F7DDA8 45%, #E6B566 60%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 7s ease-in-out infinite; }
+  .card:hover, .steps li:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(18, 48, 42, 0.09); }
+  .result:hover { transform: translateY(-3px); border-color: #4E6A61; }
+  .btn { transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+  .btn:hover { transform: translateY(-1px); }
+
+  html.motion [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(.2,.7,.2,1); }
+  html.motion [data-reveal].in { opacity: 1; transform: none; }
+  html.motion [data-reveal][data-stagger] { opacity: 1; transform: none; }
+  html.motion [data-stagger] > * { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.2,.7,.2,1), box-shadow 0.25s ease, border-color 0.25s ease; transition-delay: calc(var(--i, 0) * 110ms), calc(var(--i, 0) * 110ms), 0s, 0s; }
+  html.motion [data-stagger].in > * { opacity: 1; transform: none; }
+  html.motion [data-stagger].in > *:hover { transform: translateY(-3px); transition-delay: 0s; }
+  html.motion pre.typing .ln { opacity: 0; transition: opacity 0.12s ease; }
+  html.motion pre.typing .ln.on { opacity: 1; }
+  html.motion pre.done::after { content: "▍"; color: var(--amber-light); animation: blink 1s steps(1) infinite; }
+}
+@keyframes guardian { 0%, 10% { fill: rgba(192,122,18,0); } 18%, 84% { fill: #C07A12; } 94%, 100% { fill: rgba(192,122,18,0); } }
+@keyframes draw { 0%, 28% { stroke-dashoffset: 110; } 46%, 84% { stroke-dashoffset: 0; } 94%, 100% { stroke-dashoffset: 110; } }
+@keyframes unlock { 0%, 42% { opacity: 0.35; filter: none; } 52%, 84% { opacity: 1; filter: drop-shadow(0 0 2.5px rgba(230,181,102,0.95)); } 94%, 100% { opacity: 0.35; filter: none; } }
+@keyframes idle { 50% { stroke-opacity: 0.4; } }
+@keyframes breathe { 0%, 40% { opacity: 0.35; transform: scale(0.92); } 55%, 84% { opacity: 1; transform: scale(1.04); } 100% { opacity: 0.35; transform: scale(0.92); } }
+@keyframes drift { to { background-position: 260px 520px; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes sheen { 0%, 55% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
+@keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/heirware-mark-on-dark.svg" alt="" width="34" height="34">heirware</a>
+    <nav class="top" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#proof">Proof</a>
+      <a href="#run">Run it</a>
+      <a href="https://github.com/heirware/heirware/tree/main/spec">Spec</a>
+      <a class="gh" href="https://github.com/heirware/heirware">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">An open standard for digital continuity</p>
+      <h1>Software that outlives the company <em>that made it.</em></h1>
+      <p class="lede">When an app's company shuts down, its users lose the app and everything they put into it. Heirware lets an app leave a will: its code is sealed with independent guardians, each user's data is locked to that user, and if the company dies, the app and the data come back.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#run">Run the drill</a>
+        <a class="btn ghost" href="https://github.com/heirware/heirware/tree/main/spec">Read the spec</a>
+      </div>
+      <p class="facts"><span>Code Apache-2.0</span><span>Spec CC BY 4.0</span><span>Post-quantum encryption</span><span>Working prototype</span></p>
+    </div>
+    <figure class="ring" aria-labelledby="ring-cap">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Five guardians in a ring around a keyhole; three light up and the keyhole opens">
+        <path class="tri" d="M32 10L44.93 49.8L19.07 49.8Z"/>
+        <circle class="lit l1" cx="32" cy="10" r="5.5"/>
+        <circle class="off" cx="52.92" cy="25.2" r="4.5"/>
+        <circle class="lit l2" cx="44.93" cy="49.8" r="5.5"/>
+        <circle class="lit l3" cx="19.07" cy="49.8" r="5.5"/>
+        <circle class="off" cx="11.08" cy="25.2" r="4.5"/>
+        <g class="key"><circle cx="32" cy="33" r="4.5"/><path d="M29.6 35L34.4 35L36 43.5L28 43.5Z"/></g>
+      </svg>
+      <figcaption id="ring-cap">Any 3 of 5 guardians can release the app. Fewer can't.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section>
+  <div class="wrap problem">
+    <div data-reveal>
+      <p class="kicker">The problem</p>
+      <h2>Apps die. Their users' data dies with them.</h2>
+      <p class="intro">Companies shut down, get acquired or get hacked, and the software people depend on goes dark overnight. Users rarely get their data back, and the code that could keep the service running is locked in a company that no longer exists.</p>
+    </div>
+    <blockquote data-reveal>
+      <p><strong>Code Spaces, 2014.</strong> An attacker took over the company's cloud account and deleted its servers and the backups kept in the same account. The company shut down within days.</p>
+      <p>Heirware keeps a sealed copy of every release, and of each user's data, where the company's own accounts can't delete it.</p>
+    </blockquote>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">Two lifelines, one escrow</p>
+    <h2 data-reveal>If the company dies, users get it back.<br>If it's hacked, the maker does.</h2>
+    <div class="lifelines" data-reveal data-stagger>
+      <article class="card death">
+        <span class="tag">The users' lifeline</span>
+        <h3>When the company is gone</h3>
+        <p>Five independent guardians each hold one share of the key. No single guardian can open anything.</p>
+        <ul>
+          <li>Any 3 of the 5 (for example a library, a digital-rights nonprofit, user representatives and a peer developer) release the code for anyone to run.</li>
+          <li>Each user opens their own data with 24 recovery words. Nobody else can read it: not the guardians, not the escrow, not Heirware.</li>
+          <li>The will's signed commitments, such as never selling user data, are public.</li>
+        </ul>
+      </article>
+      <article class="card hack">
+        <span class="tag">The maker's lifeline</span>
+        <h3>When the company is hacked</h3>
+        <p>Escrow is write-once and kept with other providers, so an attacker who wipes the servers can't wipe it.</p>
+        <ul>
+          <li>The maker alone, with an offline recovery key, restores the code and a database snapshot from before the breach.</li>
+          <li>Releases and snapshots are signed by the maker, so a fake one planted by an attacker is detected and skipped.</li>
+          <li>Guardians aren't needed, and can't open the maker's snapshots.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2 data-reveal>A will for software, in four parts</h2>
+    <ol class="steps" data-reveal data-stagger>
+      <li>
+        <h3>Write a will</h3>
+        <p>A signed <code>heirware.json</code> names the guardians, where escrow lives and what the maker commits to. It is published on the app's own website, at a standard address anyone can check.</p>
+      </li>
+      <li>
+        <h3>Seal every release</h3>
+        <p>The code and its Docker image are encrypted with post-quantum keys: one split 3-of-5 among the guardians, one held offline by the maker. The seal is signed.</p>
+      </li>
+      <li>
+        <h3>Store it out of reach</h3>
+        <p>Write-once storage on two providers (Cloudflare R2 and Backblaze B2, both in the EU). Every copy is read back and checked.</p>
+      </li>
+      <li>
+        <h3>Give users their own keys</h3>
+        <p>Each user's data is exported and encrypted to that user's 24 recovery words, so it returns to them and only them.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="proof" class="proof">
+  <div class="wrap">
+    <p class="kicker">Proof, not promises</p>
+    <h2 data-reveal>Tested on a real app: killed, hacked and brought back</h2>
+    <p class="intro">On 12 December 2026, both stories were run on a separate staging copy of AgenCross, a crossword app that's live in production, using its own database and test users. Production was never touched.</p>
+    <div class="results" data-reveal data-stagger>
+      <div class="result"><div class="big" data-count="112" data-fmt="{n} MB">112 MB</div><h3>Sealed</h3><p>The app's code at a single commit, plus the exact Docker image the server ran, sealed to two providers.</p></div>
+      <div class="result"><div class="big" data-count="4" data-fmt="{n} / 4">4 / 4</div><h3>Attacks refused</h3><p>The attacker's attempts to delete or overwrite escrow failed. Their fake, "newer" backup was skipped.</p></div>
+      <div class="result"><div class="big" data-count="3" data-fmt="{n} / 3">3 / 3</div><h3>Users recovered</h3><p>After the hack, every account came back exactly as it was before the breach, and the maker changed every secret.</p></div>
+      <div class="result"><div class="big" data-count="3" data-fmt="{n} of 5">3 of 5</div><h3>Guardians released it</h3><p>After the "death", guardians released the app from the second provider, and each user opened their data with 24 words.</p></div>
+    </div>
+    <div class="term" role="img" aria-label="Terminal output from the recovery step of the AgenCross drill">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre data-type aria-hidden="true"><span class="ln"><span class="h">6. HACK: an attacker takes over the server</span></span>
+<span class="ln">  <span class="dim">the attacker tries to destroy the good snapshot in escrow with the stolen upload key:</span></span>
+<span class="ln">  <span class="ok">✔</span> delete …/snapshot.age: refused (ObjectLockedByBucketPolicy 409)</span>
+<span class="ln">  <span class="ok">✔</span> overwrite …/snapshot.age: refused (ObjectLockedByBucketPolicy 409)</span>
+<span class="ln"> </span>
+<span class="ln"><span class="h">7. RECOVERY: the maker alone, with the offline recovery key (no guardians)</span></span>
+<span class="ln"><span class="ok">✔</span> Bundle opened with the maker's offline recovery key</span>
+<span class="ln"><span class="ok">✔</span> All 262 files match the manifest</span>
+<span class="ln">  <span class="ok">✔</span> the VPS now holds exactly the image from escrow (layer digests match)</span>
+<span class="ln"><span class="warn">!</span> Skipped 20261212T163057Z-6d080f9f: signed by another key, NOT the maker: possible fake</span>
+<span class="ln"><span class="ok">✔</span> Snapshot opened with the maker's offline recovery key</span>
+<span class="ln">  <span class="ok">✔ every user is back exactly as before the breach</span></span></pre>
+    </div>
+    <p class="note">Output from the drill run on 12 Dec 2026, shortened. The drill kit seeds test users, seals a release, plays the attacker and recovers.</p>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap run">
+    <div data-reveal>
+      <p class="kicker">See it yourself</p>
+      <h2>Run the fire drill on your own machine</h2>
+      <p class="intro">The built-in drill writes and signs a will, creates five guardians and seals an example app. Then it plays out both stories on your machine.</p>
+      <ul>
+        <li>Needs Node 20+ and pnpm. No cloud account: escrow is a local folder. The drill itself takes under a second.</li>
+        <li>A hacker plants a fake bundle and a fake snapshot; both are skipped.</li>
+        <li>Output on the right is shortened.</li>
+        <li>Two guardians alone are refused; three release the app.</li>
+      </ul>
+    </div>
+    <div class="term">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre data-type><span class="ln"><span class="dim"># clone, build, run</span></span>
+<span class="ln">git clone https://github.com/heirware/heirware</span>
+<span class="ln">cd heirware</span>
+<span class="ln">pnpm install &amp;&amp; pnpm build</span>
+<span class="ln">node packages/cli/dist/index.js drill</span>
+<span class="ln"> </span>
+<span class="ln"><span class="h">4. HACK: an attacker wipes the server and its backups</span></span>
+<span class="ln"><span class="warn">!</span> Skipped …: signed by another key, NOT the maker</span>
+<span class="ln"><span class="ok">✔</span> Bundle opened with the maker's offline recovery key</span>
+<span class="ln"><span class="ok">✔</span> Snapshot opened with the maker's offline recovery key</span>
+<span class="ln"> </span>
+<span class="ln"><span class="h">5. DEATH: the company is gone</span></span>
+<span class="ln"><span class="ok">✔</span> Two guardians alone were refused</span>
+<span class="ln"><span class="ok">✔</span> Bundle key rebuilt from 3 guardian shares</span>
+<span class="ln"> </span>
+<span class="ln"><span class="h">6. A user gets their own data back with their 24 words</span></span>
+<span class="ln">   → amaka has their 2 note(s) back. Nobody else could read them.</span></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">Where it stands</p>
+    <h2 data-reveal>A working prototype, built in the open</h2>
+    <div class="cols" data-reveal data-stagger>
+      <div>
+        <h3>Built and tested</h3>
+        <ul class="check">
+          <li>Spec v0.1: the will, bundle format, recovery mode, user data packages and a threat model</li>
+          <li>Core library: post-quantum encryption (ML-KEM-768 + X25519), Shamir 3-of-5 key splitting, Ed25519 signatures, 24-word user keys</li>
+          <li>Command-line tool: write and sign a will, bundle, seal, verify, mirror, release, recover, database snapshots, user export</li>
+          <li>Real escrow on Cloudflare R2 and Backblaze B2 (EU), write-once, with tampering detected</li>
+          <li>44 automated tests and a full fire drill in CI</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Next</h3>
+        <ul class="check next">
+          <li>A GitHub Action that seals each release after testing that it restores</li>
+          <li>SDKs (JavaScript, Python, Flutter) for per-user exports, and a web viewer that opens data in the browser</li>
+          <li>A public registry and escrow nodes, with triggers such as heartbeats, domain expiry and company dissolution</li>
+          <li>Spec v1.0, co-designed in public with builders and user representatives</li>
+        </ul>
+        <p style="margin-top:16px"><a href="https://github.com/heirware/heirware/blob/main/docs/ROADMAP.md">Read the roadmap</a></p>
+      </div>
+    </div>
+    <p class="honest" data-reveal><strong>Be careful with it for now.</strong> Heirware hasn't had an independent security review yet; one is planned. Please read the <a href="https://github.com/heirware/heirware/blob/main/spec/THREAT-MODEL.md">threat model</a> and report what you find before you rely on it for real users' data.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">Get involved</p>
+    <h2 data-reveal>Heirware needs more than code</h2>
+    <div class="involve" data-reveal data-stagger>
+      <div class="card"><h3>Builders</h3><p>Pilot a will for your app, run the drill on a staging copy and tell us what breaks.</p></div>
+      <div class="card"><h3>Guardians</h3><p>Libraries, nonprofits and user groups: hold a share of the key for an app your community depends on.</p></div>
+      <div class="card"><h3>Reviewers</h3><p>Security researchers, lawyers and policy people: challenge the spec and the threat model.</p></div>
+    </div>
+    <p style="margin-top:28px"><a class="btn primary" href="https://github.com/heirware/heirware/issues">Start a conversation on GitHub</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/heirware-mark-on-dark.svg" alt="" width="28" height="28">heirware</a>
+    <p>Code <a href="https://github.com/heirware/heirware/blob/main/LICENSE">Apache-2.0</a> · Spec <a href="https://github.com/heirware/heirware/blob/main/spec/LICENSE">CC BY 4.0</a> · Font Space Grotesk (<a href="/assets/fonts/OFL-SpaceGrotesk.txt">OFL</a>)</p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
