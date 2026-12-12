@@ -12,7 +12,7 @@ When a company dies, its users lose their data, their devices and the tools they
 - **A will for your app.** A signed promise at `/.well-known/heirware.json`: users get their data back, user data is never sold with the company's assets, the code converts to an open licence, and a runnable copy is released.
 - **Escrow that executes itself.** Every release is bundled (code, Docker images, docs), encrypted, and kept off-site. The key is split among independent **guardians**. When the company dies, any 3 of 5 can release it; nobody alone can.
 - **Each user's data, locked to that user.** Users get their own data back with 24 recovery words. Nobody else can read it: not the guardians, not the escrow, not Heirware.
-- **A second lifeline: recovery after a hack.** The same escrow is also sealed to the maker's offline recovery key and is write-once, so an attacker who wipes your servers can't wipe escrow.
+- **A second lifeline: recovery after a hack.** The same escrow is also sealed to the maker's offline recovery key and is write-once, so an attacker who wipes your servers can't wipe escrow. Nightly database snapshots, locked to that key alone, bring the data back from before the breach.
 
 > **One escrow, two lifelines:** if you're hacked, you get your app back; if you die, your users get it back.
 
@@ -29,12 +29,13 @@ The fire drill writes and signs a will, creates five guardians, seals an example
 
 ```
 4. HACK: an attacker wipes the server and its backups
-  the attacker also planted a NEWER, backdoored bundle in escrow, locked to the real guardians and recovery key
+  the attacker also planted a NEWER, backdoored bundle and a fake snapshot in escrow, locked to the real guardians and recovery key
 ! Skipped 20261209T150018Z-4b5cf244: signed by another key (ed25519:h7svPLXh…), NOT the maker: possible fake
 ✔ Bundle opened with the maker's offline recovery key
 ✔ All 6 files match the manifest
 ✔ The fake bundle was ignored: it isn't signed by the maker's key
-   → The maker has the real app back, without anyone else's help.
+✔ Snapshot opened with the maker's offline recovery key
+   → The maker has the real app back, and all 3 notes from before the breach, without anyone else's help.
 
 5. DEATH: the company is gone
 ✔ Two guardians alone were refused (Need 3 guardian shares, got 2)
@@ -73,6 +74,7 @@ heirware bundle --src . --image my-app:latest --out bundle.tar.gz
 heirware seal --bundle bundle.tar.gz --to s3://my-escrow --signing-key .heirware/keys/maker.signing.heirware-key.json
 heirware verify --from s3://my-escrow --will-id my-app --will heirware.json
 heirware mirror --from s3://my-escrow --from-env r2.env --to s3://my-mirror --to-env b2.env
+mysqldump my_app | heirware snapshot create --file - --to s3://my-escrow --signing-key …   # nightly, for you alone
 ```
 
 ## Repository

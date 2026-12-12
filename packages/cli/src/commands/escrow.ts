@@ -97,7 +97,7 @@ export async function sealCmd(opts: { will: string; bundle: string; to: string; 
 /** Print what the trust check decided, skipped bundles and any tampering seen. */
 function report(sel: Selection, store: EscrowStore) {
   if (sel.keySource === "will") ok(`Checked against the maker's key from the will you gave (${sel.makerKey!.slice(0, 16)}…)`);
-  else if (sel.keySource === "bundles") info(`Every signed bundle uses one maker key (${sel.makerKey!.slice(0, 16)}…). Pass --will <published will> to pin it.`);
+  else if (sel.keySource === "escrow") info(`Every signed bundle uses one maker key (${sel.makerKey!.slice(0, 16)}…). Pass --will <published will> to pin it.`);
   for (const s of sel.skipped) warn(`Skipped ${s}`);
   tamperAlerts(store);
 }

@@ -84,12 +84,32 @@ heirware mirror --from s3://my-heirware-escrow/my-app-prefix --from-env ~/.confi
 - `--will heirware.json` (or the URL of your published will) pins the key that `verify`, `release` and `recover` trust. Bundles signed by any other key are skipped and reported as possible fakes.
 - `mirror` copies anything missing to the second provider, reads every copy back to check it, and never overwrites. Run it after each seal (or on a schedule). `verify` exits with an error if anyone added files on top of escrow, so it also works as a monitor.
 
-## 5. Practise both lifelines (on staging)
+## 5. Nightly database snapshots (for you alone)
+
+Bundles hold code. To get your **data** back after a hack, also send a nightly database dump to escrow. It is locked to your offline recovery key only: guardians can't open it and it is never released.
+
+```sh
+# e.g. a nightly cron job or CI schedule (MySQL shown; pg_dump works the same way)
+mysqldump --single-transaction my_app | \
+  heirware snapshot create --file - --will heirware.json --to s3://my-heirware-escrow \
+    --env ~/.config/heirware/r2.env --signing-key maker.signing.heirware-key.json --label nightly
+
+heirware snapshot list --from s3://my-heirware-escrow --will-id my-app --will heirware.json --env ~/.config/heirware/r2.env
+```
+
+- The dump is encrypted as it streams in; nothing readable is written to disk.
+- Run `heirware mirror` afterwards so the snapshot is on both providers.
+- Snapshots signed by any key other than yours are skipped and reported, so an attacker with your upload key can't slip in a doctored database.
+
+## 6. Practise both lifelines (on staging)
 
 ```sh
 # Hacked: you alone, with the offline key
 heirware recover --from s3://my-heirware-escrow --will-id my-app --will heirware.json \
   --recovery-key /path/offline/maker.maker-recovery.heirware-key.json --out ./restored
+heirware snapshot open --from s3://my-heirware-escrow --will-id my-app --will heirware.json \
+  --recovery-key /path/offline/maker.maker-recovery.heirware-key.json \
+  --before 2026-12-11T22:00:00Z --out ./restored-db.sql      # the newest snapshot before the breach
 heirware restore ./restored --run --after-hack
 
 # Dead: any 3 guardians
@@ -98,7 +118,7 @@ heirware release --from s3://my-heirware-escrow --will-id my-app --will https://
   --guardian-key g5.guardian.heirware-key.json --out ./released
 ```
 
-## 6. Users' data
+## 7. Users' data
 
 Until the SDKs land (Phase 1), export per-user data from a script:
 

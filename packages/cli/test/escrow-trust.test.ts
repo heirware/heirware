@@ -1,10 +1,11 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { newBundleId, signWill, type Will } from "@heirware/core";
 import { bundleCmd, mirrorCmd, releaseCmd, sealCmd, verifyCmd } from "../src/commands/escrow.js";
 import { keygen } from "../src/commands/keys.js";
+import { snapshotCreate, snapshotList, snapshotOpen } from "../src/commands/snapshot.js";
 import { initWill, signWillFile } from "../src/commands/will.js";
 import { selectBundle } from "../src/lib/trust.js";
 import { readJson, writeJson } from "../src/util/fsx.js";
@@ -197,4 +198,85 @@ describe("env files and mirror", () => {
       expect(await readFile(shareAtB, "utf8")).toBe("x");
     });
   }, 30_000);
+});
+
+describe("maker snapshots", () => {
+  it("create → list → open, readable only by the owner; --before picks the restore point", async () => {
+    await quiet(async () => {
+      const dir = join(ws, "snap1");
+      const m = await maker(dir);
+      const escrow = join(dir, "escrow");
+      const recoveryKey = join(m.keys, "maker.maker-recovery.heirware-key.json");
+      await writeFile(join(dir, "dump-1.sql"), "INSERT INTO users VALUES (1,'amaka');\n");
+      const first = await snapshotCreate({ will: m.willPath, file: join(dir, "dump-1.sql"), to: escrow, signingKey: m.signingKey, label: "nightly" });
+      await new Promise((r) => setTimeout(r, 20));
+      const breach = new Date();
+      await new Promise((r) => setTimeout(r, 20));
+      await writeFile(join(dir, "dump-2.sql"), "-- after the attacker got in\n");
+      await snapshotCreate({ will: m.willPath, file: join(dir, "dump-2.sql"), to: escrow, signingKey: m.signingKey });
+      await snapshotList({ from: escrow, willId: "app", will: m.willPath });
+
+      const latest = join(dir, "latest.sql");
+      await snapshotOpen({ from: escrow, willId: "app", recoveryKey, out: latest, will: m.willPath });
+      expect(await readFile(latest, "utf8")).toMatch(/after the attacker/);
+
+      const out = join(dir, "restored.sql");
+      const r = await snapshotOpen({ from: escrow, willId: "app", recoveryKey, out, before: breach.toISOString(), will: m.willPath });
+      expect(r.snapshot_id).toBe(first.snapshot_id);
+      expect(await readFile(out, "utf8")).toMatch(/amaka/);
+      expect((await stat(out)).mode & 0o777).toBe(0o600);
+      await expect(
+        snapshotOpen({ from: escrow, willId: "app", recoveryKey, out, before: "2000-01-01T00:00:00Z" }),
+      ).rejects.toThrow(/No snapshot .* taken before/);
+    });
+  });
+
+  it("guardians can't open a snapshot, and a fake or tampered snapshot is refused", async () => {
+    await quiet(async () => {
+      const dir = join(ws, "snap2");
+      const m = await maker(dir);
+      const escrow = join(dir, "escrow");
+      const recoveryKey = join(m.keys, "maker.maker-recovery.heirware-key.json");
+      await writeFile(join(dir, "dump.sql"), "real data\n");
+      const real = await snapshotCreate({ will: m.willPath, file: join(dir, "dump.sql"), to: escrow, signingKey: m.signingKey });
+      await expect(snapshotOpen({ from: escrow, willId: "app", recoveryKey: m.g("g1"), out: join(dir, "x") })).rejects.toThrow(/not a maker-recovery key/);
+
+      // An attacker's snapshot, signed with their own key, locked to the real (public) recovery key.
+      await keygen("signing", { id: "attacker", out: join(dir, "attacker") });
+      const k = await loadKey(join(dir, "attacker", "attacker.signing.heirware-key.json"), "signing");
+      const w = await readJson<Will>(m.willPath);
+      const { signature: _s, ...unsigned } = w;
+      await writeJson(join(dir, "fake-will.json"), signWill({ ...unsigned, maker: { ...w.maker, signing_key: k.public_key } }, k.secret_key));
+      await writeFile(join(dir, "fake.sql"), "DROP TABLE users;\n");
+      await snapshotCreate({
+        will: join(dir, "fake-will.json"), file: join(dir, "fake.sql"), to: escrow,
+        signingKey: join(dir, "attacker", "attacker.signing.heirware-key.json"), snapshotId: newBundleId(new Date(Date.now() + 3_600_000)),
+      });
+      await expect(snapshotOpen({ from: escrow, willId: "app", recoveryKey, out: join(dir, "x") })).rejects.toThrow(/POSSIBLE FAKE SNAPSHOTS/);
+      const out = join(dir, "ok.sql");
+      await snapshotOpen({ from: escrow, willId: "app", recoveryKey, out, will: m.willPath });
+      expect(await readFile(out, "utf8")).toBe("real data\n");
+
+      // Corrupt the stored ciphertext (on disk, as a newer version on a versioned bucket would).
+      await writeFile(join(escrow, ...layout.snapshot("app", real.snapshot_id).split("/")), "garbage");
+      await expect(snapshotOpen({ from: escrow, willId: "app", recoveryKey, out: join(dir, "y"), will: m.willPath })).rejects.toThrow(/does not match its signed record/);
+    });
+  });
+
+  it("refuses without recovery mode, with the wrong signing key, or with an empty dump", async () => {
+    await quiet(async () => {
+      const dir = join(ws, "snap3");
+      const m = await maker(dir);
+      const escrow = join(dir, "escrow");
+      await writeFile(join(dir, "empty.sql"), "");
+      await expect(snapshotCreate({ will: m.willPath, file: join(dir, "empty.sql"), to: escrow, signingKey: m.signingKey })).rejects.toThrow(/empty/);
+      await writeFile(join(dir, "d.sql"), "x");
+      await expect(snapshotCreate({ will: m.willPath, file: join(dir, "d.sql"), to: escrow, signingKey: m.g("g1") })).rejects.toThrow();
+      const w = await readJson<Will>(m.willPath);
+      const { signature: _s, ...unsigned } = w;
+      const noRecovery = { ...unsigned, maker: { ...w.maker, recovery_recipient: undefined }, commitments: { ...w.commitments, recovery_mode: false } };
+      await writeJson(join(dir, "norec.json"), noRecovery);
+      await expect(snapshotCreate({ will: join(dir, "norec.json"), file: join(dir, "d.sql"), to: escrow, signingKey: m.signingKey })).rejects.toThrow(/recovery mode/);
+    });
+  });
 });

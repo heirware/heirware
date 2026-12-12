@@ -4,6 +4,7 @@ import { drill } from "./commands/drill.js";
 import { bundleCmd, listCmd, mirrorCmd, recoverCmd, releaseCmd, sealCmd, verifyCmd } from "./commands/escrow.js";
 import { keygen } from "./commands/keys.js";
 import { restoreCmd } from "./commands/restore.js";
+import { snapshotCreate, snapshotList, snapshotOpen } from "./commands/snapshot.js";
 import { userExport, userKeygen, userOpen } from "./commands/user.js";
 import { initWill, signWillFile, validateWill } from "./commands/will.js";
 import { fail } from "./util/log.js";
@@ -178,6 +179,40 @@ user
   .option("--out <file>", "save to a file instead of printing")
   .option(...ENV)
   .action(async (o) => void (await userOpen(o)));
+
+const snapshot = program
+  .command("snapshot")
+  .description("maker snapshots: full database dumps only the maker's OFFLINE recovery key can open (for recovery after a hack)");
+snapshot
+  .command("create")
+  .description("encrypt a database dump to the maker's recovery key, sign it, and upload it")
+  .requiredOption("--file <path>", "the dump file, or - to read it from a pipe (mysqldump … | heirware snapshot create --file - …)")
+  .option("--will <file>", "will file", "heirware.json")
+  .requiredOption("--to <uri>", "escrow location")
+  .requiredOption("--signing-key <file>", "maker signing key file (signs the snapshot record)")
+  .option("--label <text>", "a note, e.g. nightly")
+  .option(...ENV)
+  .action(async (o) => void (await snapshotCreate(o)));
+snapshot
+  .command("list")
+  .description("list snapshots, with when they were taken and who signed them")
+  .requiredOption("--from <uri>", "escrow location")
+  .requiredOption("--will-id <id>", "will id")
+  .option(...WILL)
+  .option(...ENV)
+  .action((o) => snapshotList(o));
+snapshot
+  .command("open")
+  .description("decrypt a snapshot with the maker's offline recovery key")
+  .requiredOption("--from <uri>", "escrow location")
+  .requiredOption("--will-id <id>", "will id")
+  .requiredOption("--recovery-key <file>", "maker recovery key file")
+  .requiredOption("--out <file>", "where to write the dump (created readable only by you)")
+  .option("--snapshot <id>", "a specific snapshot")
+  .option("--before <time>", "the newest snapshot taken before this time (ISO 8601), e.g. just before a breach")
+  .option(...WILL)
+  .option(...ENV)
+  .action(async (o) => void (await snapshotOpen(o)));
 
 program
   .command("drill")

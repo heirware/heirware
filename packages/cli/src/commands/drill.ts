@@ -3,8 +3,9 @@
  *
  *   1. A maker writes and signs a will; five guardians hold key shares.
  *   2. The app's code is bundled and sealed into escrow; users' data is exported.
- *   3. HACK: the server is wiped and a fake, backdoored bundle is planted in
- *      escrow → the maker ignores the fake and recovers the real app.
+ *   3. HACK: the server is wiped and a fake, backdoored bundle (and a fake
+ *      snapshot) is planted in escrow → the maker ignores the fakes, recovers
+ *      the real app, and restores its data from the snapshot before the breach.
  *   4. DEATH: the company is gone → 2 guardians are refused, 3 guardians release
  *      the app, and a user gets their own data back with 24 words.
  */
@@ -18,6 +19,7 @@ import { loadKey } from "../util/keyfile.js";
 import { bold, green, info, ok, red, say, setDisplayRoot, setQuiet, step } from "../util/log.js";
 import { bundleCmd, recoverCmd, releaseCmd, sealCmd, verifyCmd } from "./escrow.js";
 import { keygen } from "./keys.js";
+import { snapshotCreate, snapshotOpen } from "./snapshot.js";
 import { userExport, userOpen } from "./user.js";
 import { initWill, signWillFile } from "./will.js";
 
@@ -96,17 +98,28 @@ export async function drill(opts: { scenario: "hack" | "death" | "both"; src?: s
     await rm(bundleFile);
     if (!(await verifyCmd({ from: escrow, willId }))) throw new Error("Escrow verification failed");
 
+    step("3b. Every night: a snapshot of the app's database, for the maker alone");
+    await snapshotCreate({ will: willPath, file: join(app, "data", "notes.json"), to: escrow, signingKey, label: "nightly" });
+    const breach = new Date(Date.now() + 1000);
+
     if (opts.scenario === "hack" || opts.scenario === "both") {
       step(red("4. HACK: an attacker wipes the server and its backups"));
       await rm(app, { recursive: true, force: true });
       info("live app deleted. Escrow lives elsewhere and is write-once, so the attacker could not delete it");
       await plantFakeBundle({ ws, src, willPath, escrow });
-      info("the attacker also planted a NEWER, backdoored bundle in escrow, locked to the real guardians and recovery key");
+      info("the attacker also planted a NEWER, backdoored bundle and a fake snapshot in escrow, locked to the real guardians and recovery key");
       const out = join(ws, "recovered-after-hack");
       await recoverCmd({ from: escrow, willId, will: willPath, recoveryKey: join(keys, "maker.maker-recovery.heirware-key.json"), out });
       if (await exists(join(out, "source", "backdoor.js"))) throw new Error("SECURITY FAILURE: the fake bundle was restored");
       ok("The fake bundle was ignored: it isn't signed by the maker's key");
-      console.log(green("   → The maker has the real app back, without anyone else's help."));
+      const restored = join(ws, "restored-database.json");
+      await snapshotOpen({
+        from: escrow, willId, will: willPath, recoveryKey: join(keys, "maker.maker-recovery.heirware-key.json"),
+        before: breach.toISOString(), out: restored,
+      });
+      const back = await readJson<unknown[]>(restored);
+      if (back.length !== notes.length) throw new Error(`SECURITY FAILURE: restored ${back.length} notes, expected ${notes.length}`);
+      console.log(green(`   → The maker has the real app back, and all ${back.length} notes from before the breach, without anyone else's help.`));
       await cp(join(out, "source"), app, { recursive: true });
     }
 
@@ -175,6 +188,9 @@ async function plantFakeBundle(o: { ws: string; src: string; willPath: string; e
       will: fakeWillPath, bundle: evilBundle, to: o.escrow, signingKey: attackerKeyFile,
       bundleId: newBundleId(new Date(Date.now() + 60_000)),
     });
+    const fakeDump = join(o.ws, "attacker-dump.json");
+    await writeFile(fakeDump, "[]");
+    await snapshotCreate({ will: fakeWillPath, file: fakeDump, to: o.escrow, signingKey: attackerKeyFile, snapshotId: newBundleId(new Date(Date.now() + 60_000)) });
   } finally {
     setQuiet(false);
   }

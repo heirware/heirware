@@ -62,9 +62,11 @@ v0.1 seal records (unsigned) may be opened only with an explicit opt-in (`--allo
 <will-id>/bundles/<bundle-id>/will.json
 <will-id>/bundles/<bundle-id>/shares/<guardian-id>.age
 <will-id>/users/<user-handle>/<export-stamp>/package.age
+<will-id>/snapshots/<snapshot-id>/snapshot.age
+<will-id>/snapshots/<snapshot-id>/snapshot.json
 ```
 
-- Bundle ids start with a UTC timestamp (`20261208T072342Z-1a2b3c4d`), so they sort by time.
+- Bundle and snapshot ids start with a UTC timestamp (`20261208T072342Z-1a2b3c4d`), so they roughly sort by time. Tools choose the newest item by its **signed** `created_at`, because ids only have one-second precision and an attacker can pick any id. Snapshots are described in [recovery.md](recovery.md#maker-snapshots).
 - Escrow MUST be **write-once** for the maker: tools refuse to overwrite, and production buckets SHOULD use object/bucket locks (Cloudflare R2 bucket locks, Backblaze B2 object lock) with the narrowest credentials the provider offers.
 - **Unversioned buckets with a lock** (Cloudflare R2) refuse overwrites and deletes outright.
 - **Versioned buckets with Object Lock** (Backblaze B2) never lose a locked version, but a key holder can still add a newer version or a delete marker on top. On these, tools MUST read the **oldest** version of each object (the original), MUST list versions (so objects hidden by delete markers are still found), and SHOULD report any newer version or delete marker as possible tampering.

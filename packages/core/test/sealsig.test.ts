@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { generateSigningKeyPair, signSeal, signWill, verifySealSignature, type SealRecord } from "../src/index.js";
+import {
+  generateSigningKeyPair, signSeal, signSnapshot, signWill, verifySealSignature, verifySnapshotSignature,
+  type SealRecord, type SnapshotRecord,
+} from "../src/index.js";
 import { makeWill } from "./helpers.js";
 
 const base = (): SealRecord => ({
@@ -60,5 +63,36 @@ describe("seal signatures", () => {
     const signedWill = signWill(will, signingSecret);
     const seal = { ...base(), signature: signedWill.signature! } as SealRecord;
     expect(verifySealSignature(seal)).toBe(false);
+  });
+});
+
+describe("snapshot signatures", () => {
+  const record = (): SnapshotRecord => ({
+    heirware_snapshot: "0.1",
+    will_id: "example-app",
+    snapshot_id: "20261212T090000Z-00000000",
+    created_at: "2026-12-12T09:00:00Z",
+    plaintext_sha256: "a".repeat(64),
+    plaintext_bytes: 10,
+    ciphertext_sha256: "b".repeat(64),
+    recipient: "age1pq1maker",
+    storage: { snapshot: "x" },
+  });
+
+  it("sign → verify; any change, or another key, fails", () => {
+    const maker = generateSigningKeyPair();
+    const other = generateSigningKeyPair();
+    const r = signSnapshot(record(), maker.secretKey);
+    expect(verifySnapshotSignature(r, maker.publicKey)).toBe(true);
+    expect(verifySnapshotSignature(r, other.publicKey)).toBe(false);
+    expect(verifySnapshotSignature({ ...r, created_at: "2026-12-01T00:00:00Z" })).toBe(false);
+    expect(verifySnapshotSignature({ ...r, recipient: "age1pq1attacker" })).toBe(false);
+    expect(verifySnapshotSignature(record())).toBe(false);
+  });
+
+  it("a seal signature can't pass as a snapshot signature", () => {
+    const maker = generateSigningKeyPair();
+    const seal = signSeal(base(), maker.secretKey);
+    expect(verifySnapshotSignature({ ...record(), signature: seal.signature! })).toBe(false);
   });
 });

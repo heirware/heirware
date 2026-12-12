@@ -6,3 +6,4 @@ export * from "./will.js";
 export * from "./will-schema.js";
 export * from "./seal.js";
 export * from "./userpkg.js";
+export * from "./snapshot.js";

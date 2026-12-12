@@ -13,6 +13,8 @@
 | A genuine seal record is copied into another bundle folder, or a stored will/share is swapped | The signature covers `bundle_id`, `will_id`, and hashes of the stored will and shares |
 | Maker's signing key stolen (it signs wills and seals) | Keep it off app servers; seal from a protected CI secret or the maker's machine; a stolen key lets an attacker add fakes, but never delete or change existing bundles; rotate the key in the published will (registry key history, Q1) |
 | A hack made to look like a death (attacker stops heartbeats) | Grace period; maker proves life with the offline recovery key; guardians vote |
+| Attacker with an escrow upload key plants a fake, newer maker snapshot (e.g. a database with an admin account added) | Snapshot records are signed by the maker with a separate signing prefix; tools skip snapshots that are unsigned, signed by another key, or locked to another recipient, report every one, and check hashes before and after decrypting |
+| Attacker reads maker snapshots in escrow | Encrypted only to the maker's offline recovery key (post-quantum hybrid); guardians and escrow providers can't open them |
 | Maker's offline recovery key stolen | Kept offline/hardware; rotate (future bundles use the new key); old snapshots expire |
 | Backdoor planted before a bundle | Every bundle kept and timestamped; restore from before the breach; provenance attestations (v0.2) |
 | User loses their 24 words | Clear warnings at enrolment; optional second recipient (v0.2) |

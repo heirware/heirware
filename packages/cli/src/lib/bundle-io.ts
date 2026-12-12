@@ -28,6 +28,28 @@ export async function encryptFile(inPath: string, outPath: string, recipients: s
   return streamToFileHashed(await encryptStream(input, recipients), outPath);
 }
 
+/**
+ * Encrypt any stream (a file, or stdin from `mysqldump … |`) into `outPath`,
+ * hashing the plaintext and the ciphertext as they pass.
+ */
+export async function encryptStreamToFile(
+  input: ReadableStream<Uint8Array>,
+  outPath: string,
+  recipients: string[],
+): Promise<{ plaintextSha256: string; plaintextBytes: number; ciphertextSha256: string }> {
+  const hash = createHash("sha256");
+  let bytes = 0;
+  const counting = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      hash.update(chunk);
+      bytes += chunk.byteLength;
+      controller.enqueue(chunk);
+    },
+  });
+  const ciphertextSha256 = await streamToFileHashed(await encryptStream(input.pipeThrough(counting), recipients), outPath);
+  return { plaintextSha256: hash.digest("hex"), plaintextBytes: bytes, ciphertextSha256 };
+}
+
 export async function decryptFile(inPath: string, outPath: string, identities: string[]): Promise<string> {
   const input = Readable.toWeb(createReadStream(inPath)) as ReadableStream<Uint8Array>;
   return streamToFileHashed(await decryptStream(input, identities), outPath);

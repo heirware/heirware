@@ -348,6 +348,9 @@ export const layout = {
   will: (willId: string, bundleId: string) => `${willId}/bundles/${bundleId}/will.json`,
   userDir: (willId: string, handle: string) => `${willId}/users/${handle}`,
   user: (willId: string, handle: string, stamp: string) => `${willId}/users/${handle}/${stamp}/package.age`,
+  snapshots: (willId: string) => `${willId}/snapshots`,
+  snapshot: (willId: string, id: string) => `${willId}/snapshots/${id}/snapshot.age`,
+  snapshotRecord: (willId: string, id: string) => `${willId}/snapshots/${id}/snapshot.json`,
 };
 
 export { Readable };
