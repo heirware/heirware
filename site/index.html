@@ -140,6 +140,22 @@ section + section { border-top: 1px solid var(--line); }
 .run ul { margin: 18px 0 0; padding-left: 20px; }
 .run li { margin-top: 6px; }
 
+/* watch */
+.watch { background: var(--night); color: #D5DDD7; border-top: 0 !important; padding-top: 72px; }
+.watch h2 { color: var(--cream); }
+.watch .kicker { color: var(--amber-light); }
+.watch .intro { color: #D5DDD7; }
+.player { margin-top: 32px; border-radius: 14px; overflow: hidden; border: 1px solid #23413A; background: #000; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); aspect-ratio: 16 / 9; }
+.player video { display: block; width: 100%; height: 100%; }
+.transcript { margin-top: 18px; border: 1px solid #23413A; border-radius: 12px; background: rgba(18, 48, 42, 0.5); }
+.transcript summary { cursor: pointer; padding: 14px 18px; font-family: var(--display); font-weight: 600; color: var(--cream); }
+.transcript summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 12px; }
+.transcript .body { padding: 4px 18px 18px; max-width: 46em; }
+.transcript h3 { color: var(--amber-light); font-size: 0.95rem; margin-top: 16px; }
+.transcript h3 span { color: #8FA39A; font-family: var(--mono); font-weight: 400; margin-right: 6px; }
+.transcript p { margin-top: 4px; font-size: 0.97rem; }
+.watch .note a { color: var(--cream); }
+
 /* status */
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
 @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
@@ -219,6 +235,7 @@ footer a { color: var(--cream); }
   <div class="wrap">
     <a class="brand" href="/"><img src="/assets/heirware-mark-on-dark.svg" alt="" width="34" height="34">heirware</a>
     <nav class="top" aria-label="Main">
+      <a href="#watch">Watch</a>
       <a href="#how">How it works</a>
       <a href="#proof">Proof</a>
       <a href="#run">Run it</a>
@@ -237,6 +254,7 @@ footer a { color: var(--cream); }
       <p class="lede">When an app's company shuts down, its users lose the app and everything they put into it. Heirware lets an app leave a will: its code is sealed with independent guardians, each user's data is locked to that user, and if the company dies, the app and the data come back.</p>
       <div class="ctas">
         <a class="btn primary" href="#run">Run the drill</a>
+        <a class="btn ghost" href="#watch">Watch the video</a>
         <a class="btn ghost" href="https://github.com/heirware/heirware/tree/main/spec">Read the spec</a>
       </div>
       <p class="facts"><span>Code Apache-2.0</span><span>Spec CC BY 4.0</span><span>Post-quantum encryption</span><span>Working prototype</span></p>
@@ -255,6 +273,43 @@ footer a { color: var(--cream); }
     </figure>
   </div>
 </div>
+
+<section id="watch" class="watch">
+  <div class="wrap">
+    <p class="kicker">Watch · 2 minutes</p>
+    <h2 data-reveal>A real app, hacked and killed, then brought back</h2>
+    <p class="intro">The full drill on a staging copy of AgenCross with test users: the will, the sealed release, a hacker's attack, the maker's recovery and the guardians' release. The terminal is real output, sped up.</p>
+    <div class="player" data-reveal>
+      <video controls playsinline preload="none" poster="/assets/video/heirware-poster.jpg" width="1280" height="720" aria-label="Heirware video: a real app, hacked and killed, then brought back">
+        <source src="/assets/video/heirware-720p.mp4" type="video/mp4">
+        <track kind="captions" src="/assets/video/heirware.en.vtt" srclang="en" label="English">
+        <a href="/assets/video/heirware-720p.mp4">Download the video (MP4, 19 MB)</a>
+      </video>
+    </div>
+    <details class="transcript">
+      <summary>Read the transcript</summary>
+      <div class="body">
+        <h3><span>0:00</span> Introduction</h3>
+        <p>When a company dies, its app usually dies with it. Heirware changes that.</p>
+        <h3><span>0:07</span> The problem</h3>
+        <p>Companies shut down or get hacked, and users lose everything they put in. In 2014, Code Spaces was hacked. Its servers and backups deleted. It closed within days.</p>
+        <h3><span>0:21</span> The will</h3>
+        <p>Heirware lets an app leave a will. Every release is sealed and split between five independent guardians. Each user's data is locked to their own 24 words. And the maker keeps one key offline.</p>
+        <h3><span>0:38</span> Release day</h3>
+        <p>Here it is on a real app, AgenCross, running on a live server with test users. The code and the exact server image are sealed, signed, and stored with two providers.</p>
+        <h3><span>0:52</span> The hack</h3>
+        <p>Now the hack. An attacker takes over the server, wipes everyone's coins, and plants a fake backup signed with their own key. They try to delete the real one from escrow. Refused: escrow is write-once. Then they wipe the server.</p>
+        <h3><span>1:13</span> Recovery</h3>
+        <p>The maker recovers alone, with the offline key. Same code, same image, and every secret changed. Heirware skips the attacker's fake and restores the database from before the breach. Every user is back, exactly as they were.</p>
+        <h3><span>1:31</span> The company is gone</h3>
+        <p>Now the worst case: the company is gone. Three of the five guardians, two user representatives and a digital-rights nonprofit, release the app, so everyone can run it again. And each user opens their own data with their 24 words. Nobody else can read it.</p>
+        <h3><span>1:53</span> Close</h3>
+        <p>Heirware is open source, post-quantum, and tested on a real app. Software that outlives the company that made it. See it, or run the drill yourself, at heirware.org.</p>
+      </div>
+    </details>
+    <p class="note">Narrated by Idowu Kennedy Yinusa. Captions are in the player's CC menu. No real user data appears in the video.</p>
+  </div>
+</section>
 
 <section>
   <div class="wrap problem">

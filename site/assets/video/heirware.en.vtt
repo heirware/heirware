@@ -1,0 +1,157 @@
+WEBVTT
+
+1
+00:00:00.850 --> 00:00:05.442
+When a company dies, its app usually dies
+with it.
+
+2
+00:00:05.442 --> 00:00:07.371
+Heirware changes that.
+
+3
+00:00:07.679 --> 00:00:12.995
+Companies shut down or get hacked, and
+users lose everything they put in.
+
+4
+00:00:12.995 --> 00:00:16.248
+In 2014, Code Spaces was hacked.
+
+5
+00:00:16.248 --> 00:00:18.831
+Its servers and backups deleted.
+
+6
+00:00:18.831 --> 00:00:21.311
+It closed within days.
+
+7
+00:00:21.828 --> 00:00:24.965
+Heirware lets an app leave a will.
+
+8
+00:00:24.965 --> 00:00:30.630
+Every release is sealed and split between
+five independent guardians.
+
+9
+00:00:30.630 --> 00:00:35.081
+Each user's data is locked to their own 24
+words.
+
+10
+00:00:35.081 --> 00:00:37.877
+And the maker keeps one key offline.
+
+11
+00:00:38.532 --> 00:00:41.911
+Here it is on a real app, AgenCross,
+
+12
+00:00:41.911 --> 00:00:44.741
+running on a live server with test users.
+
+13
+00:00:44.741 --> 00:00:48.858
+The code and the exact server image are
+sealed, signed,
+
+14
+00:00:48.858 --> 00:00:51.257
+and stored with two providers.
+
+15
+00:00:51.951 --> 00:00:53.908
+Now the hack.
+
+16
+00:00:53.908 --> 00:00:58.190
+An attacker takes over the server, wipes
+everyone's coins,
+
+17
+00:00:58.190 --> 00:01:02.145
+and plants a fake backup signed with their
+own key.
+
+18
+00:01:02.145 --> 00:01:05.925
+They try to delete the real one from
+escrow.
+
+19
+00:01:05.925 --> 00:01:09.902
+Refused: escrow is write-once.
+
+20
+00:01:09.902 --> 00:01:12.324
+Then they wipe the server.
+
+21
+00:01:13.118 --> 00:01:16.487
+The maker recovers alone, with the offline
+key.
+
+22
+00:01:16.487 --> 00:01:20.598
+Same code, same image, and every secret
+changed.
+
+23
+00:01:20.598 --> 00:01:23.388
+Heirware skips the attacker's fake
+
+24
+00:01:23.438 --> 00:01:26.909
+and restores the database from before the
+breach.
+
+25
+00:01:26.909 --> 00:01:31.078
+Every user is back, exactly as they were.
+
+26
+00:01:31.873 --> 00:01:33.533
+Now the worst case:
+
+27
+00:01:33.533 --> 00:01:34.689
+the company is gone.
+
+28
+00:01:34.689 --> 00:01:36.863
+Three of the five guardians,
+
+29
+00:01:36.863 --> 00:01:41.912
+two user representatives and a
+digital-rights nonprofit, release the app,
+
+30
+00:01:41.912 --> 00:01:44.785
+so everyone can run it again.
+
+31
+00:01:44.785 --> 00:01:50.532
+And each user opens their own data with
+their 24 words.
+
+32
+00:01:50.532 --> 00:01:52.686
+Nobody else can read it.
+
+33
+00:01:53.481 --> 00:01:59.205
+Heirware is open source, post-quantum, and
+tested on a real app.
+
+34
+00:01:59.205 --> 00:02:03.882
+Software that outlives the company that
+made it.
+
+35
+00:02:03.882 --> 00:02:08.684
+See it, or run the drill yourself, at
+heirware.org.
